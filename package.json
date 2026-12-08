@@ -1,10 +1,10 @@
 {
   "name": "rau3",
   "version": "1.0.0",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "main": "App.js",
+"scripts": {
+  "start": "node App.js"
+},
   "repository": {
     "type": "git",
     "url": "git+https://github.com/CrisRG-98/RAU3.git"
