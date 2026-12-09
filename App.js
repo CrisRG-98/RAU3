@@ -1,4 +1,3 @@
-
 const express = require('express');
 const app = express();
 const jwt = require('jsonwebtoken');
@@ -270,6 +269,13 @@ app.patch('/api/personajes/:id', verificarToken, verificarRol('Administrador'), 
         }
     }
 
+    for (const campo of ['nombre', 'alias', 'equipo']) {
+        if (req.body[campo] !== undefined &&
+            (typeof req.body[campo] !== 'string' || !req.body[campo].trim())) {
+            return res.status(400).json({ mensaje: `El campo ${campo} debe ser un texto valido` });
+        }
+    }
+
     if (req.body.nivelPoder !== undefined &&
         (typeof req.body.nivelPoder !== 'number' || req.body.nivelPoder < 0 || req.body.nivelPoder > 100)) {
         return res.status(400).json({ mensaje: "El nivel de poder debe ser un numero entre 0 y 100" });
@@ -279,9 +285,11 @@ app.patch('/api/personajes/:id', verificarToken, verificarRol('Administrador'), 
         return res.status(400).json({ mensaje: "El campo vivo debe ser true o false" });
     }
 
-    if (req.body.alias) {
+    if (req.body.alias !== undefined) {
+        const alias = req.body.alias.trim();
+
         const existeAlias = personajes.some(p =>
-            p.id !== id && p.alias.toLowerCase() === req.body.alias.toLowerCase()
+            p.id !== id && p.alias.toLowerCase() === alias.toLowerCase()
         );
 
         if (existeAlias) {
@@ -289,7 +297,15 @@ app.patch('/api/personajes/:id', verificarToken, verificarRol('Administrador'), 
         }
     }
 
-    Object.assign(personaje, req.body);
+    const datosActualizados = { ...req.body };
+
+    for (const campo of ['nombre', 'alias', 'equipo']) {
+        if (datosActualizados[campo] !== undefined) {
+            datosActualizados[campo] = datosActualizados[campo].trim();
+        }
+    }
+
+    Object.assign(personaje, datosActualizados);
     res.status(200).json(personaje);
 });
 
@@ -320,13 +336,30 @@ app.get('/api/misiones', (req, res) => {
     let resultado = [...misiones];
     const { estado, dificultad } = req.query;
 
-    if (estado) {
+    const estadosPermitidos = ['Pendiente', 'En proceso', 'Completada'];
+    const dificultadesPermitidas = ['Baja', 'Media', 'Alta'];
+
+    if (estado !== undefined) {
+        if (typeof estado !== 'string' ||
+            !estadosPermitidos.some(e => e.toLowerCase() === estado.toLowerCase())) {
+            return res.status(400).json({
+                mensaje: "El estado debe ser Pendiente, En proceso o Completada"
+            });
+        }
+
         resultado = resultado.filter(m =>
             m.estado.toLowerCase() === estado.toLowerCase()
         );
     }
 
-    if (dificultad) {
+    if (dificultad !== undefined) {
+        if (typeof dificultad !== 'string' ||
+            !dificultadesPermitidas.some(d => d.toLowerCase() === dificultad.toLowerCase())) {
+            return res.status(400).json({
+                mensaje: "La dificultad debe ser Baja, Media o Alta"
+            });
+        }
+
         resultado = resultado.filter(m =>
             m.dificultad.toLowerCase() === dificultad.toLowerCase()
         );
@@ -455,6 +488,13 @@ app.patch('/api/misiones/:id', verificarToken, verificarRol('Administrador'), (r
         }
     }
 
+    for (const campo of ['nombre', 'descripcion']) {
+        if (req.body[campo] !== undefined &&
+            (typeof req.body[campo] !== 'string' || !req.body[campo].trim())) {
+            return res.status(400).json({ mensaje: `El campo ${campo} debe ser un texto valido` });
+        }
+    }
+
     if (req.body.dificultad !== undefined &&
         !['Baja', 'Media', 'Alta'].includes(req.body.dificultad)) {
         return res.status(400).json({ mensaje: "La dificultad debe ser Baja, Media o Alta" });
@@ -470,7 +510,15 @@ app.patch('/api/misiones/:id', verificarToken, verificarRol('Administrador'), (r
         return res.status(400).json({ mensaje: "La recompensa debe ser un numero mayor o igual a 0" });
     }
 
-    Object.assign(mision, req.body);
+    const datosActualizados = { ...req.body };
+
+    for (const campo of ['nombre', 'descripcion']) {
+        if (datosActualizados[campo] !== undefined) {
+            datosActualizados[campo] = datosActualizados[campo].trim();
+        }
+    }
+
+    Object.assign(mision, datosActualizados);
     res.status(200).json(mision);
 });
 
@@ -630,6 +678,13 @@ app.patch('/api/artefactos/:id', verificarToken, verificarRol('Administrador'), 
         }
     }
 
+    for (const campo of ['nombre', 'tipo', 'poder']) {
+        if (req.body[campo] !== undefined &&
+            (typeof req.body[campo] !== 'string' || !req.body[campo].trim())) {
+            return res.status(400).json({ mensaje: `El campo ${campo} debe ser un texto valido` });
+        }
+    }
+
     if (req.body.nivelPoder !== undefined &&
         (typeof req.body.nivelPoder !== 'number' || req.body.nivelPoder < 0 || req.body.nivelPoder > 100)) {
         return res.status(400).json({ mensaje: "El nivel de poder debe ser un numero entre 0 y 100" });
@@ -639,7 +694,15 @@ app.patch('/api/artefactos/:id', verificarToken, verificarRol('Administrador'), 
         return res.status(400).json({ mensaje: "El campo disponible debe ser true o false" });
     }
 
-    Object.assign(artefacto, req.body);
+    const datosActualizados = { ...req.body };
+
+    for (const campo of ['nombre', 'tipo', 'poder']) {
+        if (datosActualizados[campo] !== undefined) {
+            datosActualizados[campo] = datosActualizados[campo].trim();
+        }
+    }
+
+    Object.assign(artefacto, datosActualizados);
     res.status(200).json(artefacto);
 });
 
@@ -713,21 +776,21 @@ app.get('/auth/github/error', (req, res) => {
 // LOGIN ORIGINAL CON JWT
 // ==========================================
 
-app.post('/api/login', (req, res) => {
-    const { usuario, password } = req.body;
+//app.post('/api/login', (req, res) => {
+    //const { usuario, password } = req.body;
 
-    if (usuario === 'admin' && password === 'admin123') {
-        const token = jwt.sign(
-            { usuario: "admin", rol: "Administrador" },
-            SECRET_KEY,
-            { expiresIn: '5m' }
-        );
+    //if (usuario === 'admin' && password === 'admin123') {
+        //const token = jwt.sign(
+           // { usuario: "admin", rol: "Administrador" },
+            //SECRET_KEY,
+           // { expiresIn: '5m' }
+        //);//
 
-        return res.status(200).json({ token });
-    }
+        //return res.status(200).json({ token });//
+    //}//
 
-    res.status(401).json({ mensaje: "Credenciales incorrectas" });
-});
+    //res.status(401).json({ mensaje: "Credenciales incorrectas" });//
+//});//
 
 // ==========================================
 // INICIAR SERVIDOR
