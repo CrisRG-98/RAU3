@@ -6,7 +6,6 @@ const session = require('express-session');
 const passport = require('./passport');
 const { verificarToken, verificarRol } = require('./Login');
 
-
 require('dotenv').config();
 
 const PORT = process.env.PORT || 3000;
@@ -680,47 +679,16 @@ app.get('/auth/github/callback',
     }),
     (req, res) => {
 
-        const token = jwt.sign(
-            {
-                id: req.user.id,
-                usuario: req.user.usuario,
-                rol: 'Agente'
-            },
-            SECRET_KEY,
-            { expiresIn: '1h' }
-        );
-
-        res.status(200).json({
-            mensaje: 'Autenticacion con GitHub exitosa',
-            usuario: req.user,
-            token
-        });
-    }
-);
-
-// ==========================================
-// AUTENTICACION CON GITHUB OAUTH
-// ==========================================
-
-// INICIAR SESION CON GITHUB
-app.get('/auth/github',
-    passport.authenticate('github', {
-        scope: ['user:email']
-    })
-);
-
-// RESPUESTA DE GITHUB Y GENERACION DEL JWT
-app.get('/auth/github/callback',
-    passport.authenticate('github', {
-        failureRedirect: '/auth/github/error'
-    }),
-    (req, res) => {
+        // ASIGNAR ROL SEGUN EL ID DE GITHUB
+        const rol = String(req.user.id) === String(process.env.ADMIN_GITHUB_ID)
+            ? 'Administrador'
+            : 'Agente';
 
         const token = jwt.sign(
             {
                 id: req.user.id,
                 usuario: req.user.usuario,
-                rol: 'Agente'
+                rol: rol
             },
             SECRET_KEY,
             { expiresIn: '1h' }
@@ -740,6 +708,7 @@ app.get('/auth/github/error', (req, res) => {
         mensaje: 'No se pudo completar la autenticacion con GitHub'
     });
 });
+
 // ==========================================
 // LOGIN ORIGINAL CON JWT
 // ==========================================
