@@ -2,9 +2,9 @@
   "name": "rau3",
   "version": "1.0.0",
   "main": "App.js",
-"scripts": {
-  "start": "node App.js"
-},
+  "scripts": {
+    "start": "node App.js"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/CrisRG-98/RAU3.git"
@@ -20,6 +20,9 @@
   "dependencies": {
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "jsonwebtoken": "^9.0.3"
+    "express-session": "^1.19.0",
+    "jsonwebtoken": "^9.0.3",
+    "passport": "^0.7.0",
+    "passport-github2": "^0.1.12"
   }
 }

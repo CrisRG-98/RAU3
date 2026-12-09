@@ -2,12 +2,35 @@
 const express = require('express');
 const app = express();
 const jwt = require('jsonwebtoken');
+const session = require('express-session');
+const passport = require('./passport');
+const { verificarToken, verificarRol } = require('./Login');
+
+
 require('dotenv').config();
 
 const PORT = process.env.PORT || 3000;
 const SECRET_KEY = process.env.SECRET_KEY;
 
 app.use(express.json());
+
+// ==========================================
+// CONFIGURACION DE SESIONES Y PASSPORT
+// ==========================================
+
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: false,
+        sameSite: 'lax'
+    }
+}));
+
+app.use(passport.initialize());
+app.use(passport.session());
 
 // ==========================================
 // ARREGLO DE PERSONAJES MARVEL
@@ -106,7 +129,7 @@ app.get('/api/personajes/:id', (req, res) => {
 });
 
 // AGREGAR UN PERSONAJE
-app.post('/api/personajes', (req, res) => {
+app.post('/api/personajes', verificarToken, verificarRol('Administrador', 'Agente'), (req, res) => {
     const { nombre, alias, equipo, nivelPoder } = req.body;
 
     if (!nombre || !alias || !equipo) {
@@ -133,14 +156,12 @@ app.post('/api/personajes', (req, res) => {
     };
 
     personajes.push(nuevoPersonaje);
-
     res.status(201).json(nuevoPersonaje);
 });
 
 // CONSULTAR TODOS LOS PERSONAJES
 app.get('/api/personajes', (req, res) => {
     let resultado = [...personajes];
-
     const { equipo, vivo, sort, order } = req.query;
 
     if (equipo) {
@@ -177,7 +198,7 @@ app.get('/api/personajes', (req, res) => {
 });
 
 // REEMPLAZAR UN PERSONAJE COMPLETO
-app.put('/api/personajes/:id', (req, res) => {
+app.put('/api/personajes/:id', verificarToken, verificarRol('Administrador'), (req, res) => {
     const id = parseInt(req.params.id);
     const { nombre, alias, equipo, nivelPoder, vivo } = req.body;
 
@@ -224,7 +245,7 @@ app.put('/api/personajes/:id', (req, res) => {
 });
 
 // MODIFICAR PARCIALMENTE UN PERSONAJE
-app.patch('/api/personajes/:id', (req, res) => {
+app.patch('/api/personajes/:id', verificarToken, verificarRol('Administrador'), (req, res) => {
     const id = parseInt(req.params.id);
 
     if (isNaN(id) || id <= 0) {
@@ -270,12 +291,11 @@ app.patch('/api/personajes/:id', (req, res) => {
     }
 
     Object.assign(personaje, req.body);
-
     res.status(200).json(personaje);
 });
 
 // ELIMINAR UN PERSONAJE
-app.delete('/api/personajes/:id', (req, res) => {
+app.delete('/api/personajes/:id', verificarToken, verificarRol('Administrador'), (req, res) => {
     const id = parseInt(req.params.id);
 
     if (isNaN(id) || id <= 0) {
@@ -289,7 +309,6 @@ app.delete('/api/personajes/:id', (req, res) => {
     }
 
     personajes.splice(indice, 1);
-
     res.status(200).json({ mensaje: "Personaje eliminado correctamente" });
 });
 
@@ -300,7 +319,6 @@ app.delete('/api/personajes/:id', (req, res) => {
 // CONSULTAR TODAS LAS MISIONES
 app.get('/api/misiones', (req, res) => {
     let resultado = [...misiones];
-
     const { estado, dificultad } = req.query;
 
     if (estado) {
@@ -336,7 +354,7 @@ app.get('/api/misiones/:id', (req, res) => {
 });
 
 // AGREGAR UNA MISION
-app.post('/api/misiones', (req, res) => {
+app.post('/api/misiones', verificarToken, verificarRol('Administrador', 'Agente'), (req, res) => {
     const { nombre, descripcion, dificultad, estado, recompensa } = req.body;
 
     if (!nombre || !descripcion || !dificultad || !estado || recompensa === undefined) {
@@ -365,12 +383,11 @@ app.post('/api/misiones', (req, res) => {
     };
 
     misiones.push(nuevaMision);
-
     res.status(201).json(nuevaMision);
 });
 
 // REEMPLAZAR UNA MISION COMPLETA
-app.put('/api/misiones/:id', (req, res) => {
+app.put('/api/misiones/:id', verificarToken, verificarRol('Administrador'), (req, res) => {
     const id = parseInt(req.params.id);
     const { nombre, descripcion, dificultad, estado, recompensa } = req.body;
 
@@ -413,7 +430,7 @@ app.put('/api/misiones/:id', (req, res) => {
 });
 
 // MODIFICAR PARCIALMENTE UNA MISION
-app.patch('/api/misiones/:id', (req, res) => {
+app.patch('/api/misiones/:id', verificarToken, verificarRol('Administrador'), (req, res) => {
     const id = parseInt(req.params.id);
 
     if (isNaN(id) || id <= 0) {
@@ -455,12 +472,11 @@ app.patch('/api/misiones/:id', (req, res) => {
     }
 
     Object.assign(mision, req.body);
-
     res.status(200).json(mision);
 });
 
 // ELIMINAR UNA MISION
-app.delete('/api/misiones/:id', (req, res) => {
+app.delete('/api/misiones/:id', verificarToken, verificarRol('Administrador'), (req, res) => {
     const id = parseInt(req.params.id);
 
     if (isNaN(id) || id <= 0) {
@@ -474,7 +490,6 @@ app.delete('/api/misiones/:id', (req, res) => {
     }
 
     misiones.splice(indice, 1);
-
     res.status(200).json({ mensaje: "Mision eliminada correctamente" });
 });
 
@@ -485,7 +500,6 @@ app.delete('/api/misiones/:id', (req, res) => {
 // CONSULTAR TODOS LOS ARTEFACTOS
 app.get('/api/artefactos', (req, res) => {
     let resultado = [...artefactos];
-
     const { tipo, disponible } = req.query;
 
     if (tipo) {
@@ -523,7 +537,7 @@ app.get('/api/artefactos/:id', (req, res) => {
 });
 
 // AGREGAR UN ARTEFACTO
-app.post('/api/artefactos', (req, res) => {
+app.post('/api/artefactos', verificarToken, verificarRol('Administrador', 'Agente'), (req, res) => {
     const { nombre, tipo, poder, nivelPoder, disponible } = req.body;
 
     if (!nombre || !tipo || !poder || nivelPoder === undefined) {
@@ -548,12 +562,11 @@ app.post('/api/artefactos', (req, res) => {
     };
 
     artefactos.push(nuevoArtefacto);
-
     res.status(201).json(nuevoArtefacto);
 });
 
 // REEMPLAZAR UN ARTEFACTO COMPLETO
-app.put('/api/artefactos/:id', (req, res) => {
+app.put('/api/artefactos/:id', verificarToken, verificarRol('Administrador'), (req, res) => {
     const id = parseInt(req.params.id);
     const { nombre, tipo, poder, nivelPoder, disponible } = req.body;
 
@@ -592,7 +605,7 @@ app.put('/api/artefactos/:id', (req, res) => {
 });
 
 // MODIFICAR PARCIALMENTE UN ARTEFACTO
-app.patch('/api/artefactos/:id', (req, res) => {
+app.patch('/api/artefactos/:id', verificarToken, verificarRol('Administrador'), (req, res) => {
     const id = parseInt(req.params.id);
 
     if (isNaN(id) || id <= 0) {
@@ -628,12 +641,11 @@ app.patch('/api/artefactos/:id', (req, res) => {
     }
 
     Object.assign(artefacto, req.body);
-
     res.status(200).json(artefacto);
 });
 
 // ELIMINAR UN ARTEFACTO
-app.delete('/api/artefactos/:id', (req, res) => {
+app.delete('/api/artefactos/:id', verificarToken, verificarRol('Administrador'), (req, res) => {
     const id = parseInt(req.params.id);
 
     if (isNaN(id) || id <= 0) {
@@ -647,10 +659,87 @@ app.delete('/api/artefactos/:id', (req, res) => {
     }
 
     artefactos.splice(indice, 1);
-
     res.status(200).json({ mensaje: "Artefacto eliminado correctamente" });
 });
 
+// ==========================================
+// AUTENTICACION CON GITHUB OAUTH
+// ==========================================
+
+// INICIAR SESION CON GITHUB
+app.get('/auth/github',
+    passport.authenticate('github', {
+        scope: ['user:email']
+    })
+);
+
+// RESPUESTA DE GITHUB Y GENERACION DEL JWT
+app.get('/auth/github/callback',
+    passport.authenticate('github', {
+        failureRedirect: '/auth/github/error'
+    }),
+    (req, res) => {
+
+        const token = jwt.sign(
+            {
+                id: req.user.id,
+                usuario: req.user.usuario,
+                rol: 'Agente'
+            },
+            SECRET_KEY,
+            { expiresIn: '1h' }
+        );
+
+        res.status(200).json({
+            mensaje: 'Autenticacion con GitHub exitosa',
+            usuario: req.user,
+            token
+        });
+    }
+);
+
+// ==========================================
+// AUTENTICACION CON GITHUB OAUTH
+// ==========================================
+
+// INICIAR SESION CON GITHUB
+app.get('/auth/github',
+    passport.authenticate('github', {
+        scope: ['user:email']
+    })
+);
+
+// RESPUESTA DE GITHUB Y GENERACION DEL JWT
+app.get('/auth/github/callback',
+    passport.authenticate('github', {
+        failureRedirect: '/auth/github/error'
+    }),
+    (req, res) => {
+
+        const token = jwt.sign(
+            {
+                id: req.user.id,
+                usuario: req.user.usuario,
+                rol: 'Agente'
+            },
+            SECRET_KEY,
+            { expiresIn: '1h' }
+        );
+
+        res.status(200).json({
+            mensaje: 'Autenticacion con GitHub exitosa',
+            usuario: req.user,
+            token
+        });
+    }
+);
+
+// ERROR DE AUTENTICACION
+app.get('/auth/github/error', (req, res) => {
+    res.status(401).json({
+        mensaje: 'No se pudo completar la autenticacion con GitHub'
+    });
+});
 // ==========================================
 // LOGIN ORIGINAL CON JWT
 // ==========================================
@@ -678,4 +767,3 @@ app.post('/api/login', (req, res) => {
 app.listen(PORT, () => {
     console.log(`Servidor ejecutandose en el puerto ${PORT}`);
 });
-//
