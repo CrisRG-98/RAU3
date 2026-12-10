@@ -11,6 +11,7 @@ const PORT = process.env.PORT || 3000;
 const SECRET_KEY = process.env.SECRET_KEY;
 
 app.use(express.json());
+app.use(express.static('public'));
 
 // ==========================================
 // CONFIGURACION DE SESIONES Y PASSPORT
@@ -128,32 +129,71 @@ app.get('/api/personajes/:id', (req, res) => {
 
 // AGREGAR UN PERSONAJE
 app.post('/api/personajes', verificarToken, verificarRol('Administrador', 'Agente'), (req, res) => {
-    const { nombre, alias, equipo, nivelPoder } = req.body;
 
+    const { nombre, alias, equipo, nivelPoder, vivo } = req.body;
+
+    // VALIDAR CAMPOS OBLIGATORIOS
     if (!nombre || !alias || !equipo) {
-        return res.status(400).json({ mensaje: "Nombre, alias y equipo son obligatorios" });
+        return res.status(400).json({
+            mensaje: "Nombre, alias y equipo son obligatorios"
+        });
     }
 
-    if (typeof nivelPoder !== 'number' || nivelPoder < 0 || nivelPoder > 100) {
-        return res.status(400).json({ mensaje: "El nivel de poder debe ser un numero entre 0 y 100" });
+    // VALIDAR QUE LOS TEXTOS SEAN CORRECTOS
+    if (
+        typeof nombre !== 'string' || !nombre.trim() ||
+        typeof alias !== 'string' || !alias.trim() ||
+        typeof equipo !== 'string' || !equipo.trim()
+    ) {
+        return res.status(400).json({
+            mensaje: "Los campos nombre, alias y equipo deben contener texto valido"
+        });
     }
 
-    const existeAlias = personajes.some(p => p.alias.toLowerCase() === alias.toLowerCase());
+    // VALIDAR NIVEL DE PODER
+    if (
+        typeof nivelPoder !== 'number' ||
+        nivelPoder < 0 ||
+        nivelPoder > 100
+    ) {
+        return res.status(400).json({
+            mensaje: "El nivel de poder debe ser un numero entre 0 y 100"
+        });
+    }
+
+    // VALIDAR ESTADO DEL PERSONAJE
+    if (vivo !== undefined && typeof vivo !== 'boolean') {
+        return res.status(400).json({
+            mensaje: "El estado debe ser true o false"
+        });
+    }
+
+    // VERIFICAR QUE EL ALIAS NO EXISTA
+    const existeAlias = personajes.some(p =>
+        p.alias.toLowerCase() === alias.trim().toLowerCase()
+    );
 
     if (existeAlias) {
-        return res.status(409).json({ mensaje: "El alias ya existe" });
+        return res.status(409).json({
+            mensaje: "El alias ya existe"
+        });
     }
 
+    // CREAR NUEVO PERSONAJE
     const nuevoPersonaje = {
-        id: personajes.length > 0 ? Math.max(...personajes.map(p => p.id)) + 1 : 1,
-        nombre,
-        alias,
-        equipo,
+        id: personajes.length > 0
+            ? Math.max(...personajes.map(p => p.id)) + 1
+            : 1,
+        nombre: nombre.trim(),
+        alias: alias.trim(),
+        equipo: equipo.trim(),
         nivelPoder,
-        vivo: true
+        vivo: vivo !== undefined ? vivo : true
     };
 
+    // GUARDAR PERSONAJE
     personajes.push(nuevoPersonaje);
+
     res.status(201).json(nuevoPersonaje);
 });
 
@@ -326,7 +366,6 @@ app.delete('/api/personajes/:id', verificarToken, verificarRol('Administrador'),
     personajes.splice(indice, 1);
     res.status(200).json({ mensaje: "Personaje eliminado correctamente" });
 });
-
 // ==========================================
 // RUTAS DE MISIONES
 // ==========================================
@@ -539,7 +578,6 @@ app.delete('/api/misiones/:id', verificarToken, verificarRol('Administrador'), (
     misiones.splice(indice, 1);
     res.status(200).json({ mensaje: "Mision eliminada correctamente" });
 });
-
 // ==========================================
 // RUTAS DE ARTEFACTOS
 // ==========================================
@@ -557,10 +595,14 @@ app.get('/api/artefactos', (req, res) => {
 
     if (disponible !== undefined) {
         if (disponible !== 'true' && disponible !== 'false') {
-            return res.status(400).json({ mensaje: "El filtro disponible debe ser true o false" });
+            return res.status(400).json({
+                mensaje: "El filtro disponible debe ser true o false"
+            });
         }
 
-        resultado = resultado.filter(a => a.disponible === (disponible === 'true'));
+        resultado = resultado.filter(a =>
+            a.disponible === (disponible === 'true')
+        );
     }
 
     res.status(200).json(resultado);
@@ -571,13 +613,17 @@ app.get('/api/artefactos/:id', (req, res) => {
     const id = parseInt(req.params.id);
 
     if (isNaN(id) || id <= 0) {
-        return res.status(400).json({ mensaje: "El ID debe ser un numero valido" });
+        return res.status(400).json({
+            mensaje: "El ID debe ser un numero valido"
+        });
     }
 
     const artefacto = artefactos.find(a => a.id === id);
 
     if (!artefacto) {
-        return res.status(404).json({ mensaje: "Artefacto no encontrado" });
+        return res.status(404).json({
+            mensaje: "Artefacto no encontrado"
+        });
     }
 
     res.status(200).json(artefacto);
@@ -588,19 +634,27 @@ app.post('/api/artefactos', verificarToken, verificarRol('Administrador', 'Agent
     const { nombre, tipo, poder, nivelPoder, disponible } = req.body;
 
     if (!nombre || !tipo || !poder || nivelPoder === undefined) {
-        return res.status(400).json({ mensaje: "Nombre, tipo, poder y nivelPoder son obligatorios" });
+        return res.status(400).json({
+            mensaje: "Nombre, tipo, poder y nivelPoder son obligatorios"
+        });
     }
 
     if (typeof nivelPoder !== 'number' || nivelPoder < 0 || nivelPoder > 100) {
-        return res.status(400).json({ mensaje: "El nivel de poder debe ser un numero entre 0 y 100" });
+        return res.status(400).json({
+            mensaje: "El nivel de poder debe ser un numero entre 0 y 100"
+        });
     }
 
     if (disponible !== undefined && typeof disponible !== 'boolean') {
-        return res.status(400).json({ mensaje: "El campo disponible debe ser true o false" });
+        return res.status(400).json({
+            mensaje: "El campo disponible debe ser true o false"
+        });
     }
 
     const nuevoArtefacto = {
-        id: artefactos.length > 0 ? Math.max(...artefactos.map(a => a.id)) + 1 : 1,
+        id: artefactos.length > 0
+            ? Math.max(...artefactos.map(a => a.id)) + 1
+            : 1,
         nombre,
         tipo,
         poder,
@@ -609,6 +663,7 @@ app.post('/api/artefactos', verificarToken, verificarRol('Administrador', 'Agent
     };
 
     artefactos.push(nuevoArtefacto);
+
     res.status(201).json(nuevoArtefacto);
 });
 
@@ -618,25 +673,35 @@ app.put('/api/artefactos/:id', verificarToken, verificarRol('Administrador'), (r
     const { nombre, tipo, poder, nivelPoder, disponible } = req.body;
 
     if (isNaN(id) || id <= 0) {
-        return res.status(400).json({ mensaje: "El ID debe ser un numero valido" });
+        return res.status(400).json({
+            mensaje: "El ID debe ser un numero valido"
+        });
     }
 
     const indice = artefactos.findIndex(a => a.id === id);
 
     if (indice === -1) {
-        return res.status(404).json({ mensaje: "Artefacto no encontrado" });
+        return res.status(404).json({
+            mensaje: "Artefacto no encontrado"
+        });
     }
 
     if (!nombre || !tipo || !poder || nivelPoder === undefined) {
-        return res.status(400).json({ mensaje: "Nombre, tipo, poder y nivelPoder son obligatorios" });
+        return res.status(400).json({
+            mensaje: "Nombre, tipo, poder y nivelPoder son obligatorios"
+        });
     }
 
     if (typeof nivelPoder !== 'number' || nivelPoder < 0 || nivelPoder > 100) {
-        return res.status(400).json({ mensaje: "El nivel de poder debe ser un numero entre 0 y 100" });
+        return res.status(400).json({
+            mensaje: "El nivel de poder debe ser un numero entre 0 y 100"
+        });
     }
 
     if (disponible !== undefined && typeof disponible !== 'boolean') {
-        return res.status(400).json({ mensaje: "El campo disponible debe ser true o false" });
+        return res.status(400).json({
+            mensaje: "El campo disponible debe ser true o false"
+        });
     }
 
     artefactos[indice] = {
@@ -656,42 +721,66 @@ app.patch('/api/artefactos/:id', verificarToken, verificarRol('Administrador'), 
     const id = parseInt(req.params.id);
 
     if (isNaN(id) || id <= 0) {
-        return res.status(400).json({ mensaje: "El ID debe ser un numero valido" });
+        return res.status(400).json({
+            mensaje: "El ID debe ser un numero valido"
+        });
     }
 
     const artefacto = artefactos.find(a => a.id === id);
 
     if (!artefacto) {
-        return res.status(404).json({ mensaje: "Artefacto no encontrado" });
+        return res.status(404).json({
+            mensaje: "Artefacto no encontrado"
+        });
     }
 
-    const camposPermitidos = ['nombre', 'tipo', 'poder', 'nivelPoder', 'disponible'];
+    const camposPermitidos = [
+        'nombre',
+        'tipo',
+        'poder',
+        'nivelPoder',
+        'disponible'
+    ];
+
     const camposRecibidos = Object.keys(req.body);
 
     if (camposRecibidos.length === 0) {
-        return res.status(400).json({ mensaje: "Debes enviar al menos un campo para modificar" });
+        return res.status(400).json({
+            mensaje: "Debes enviar al menos un campo para modificar"
+        });
     }
 
     for (const campo of camposRecibidos) {
         if (!camposPermitidos.includes(campo)) {
-            return res.status(400).json({ mensaje: `El campo ${campo} no esta permitido` });
+            return res.status(400).json({
+                mensaje: `El campo ${campo} no esta permitido`
+            });
         }
     }
 
     for (const campo of ['nombre', 'tipo', 'poder']) {
         if (req.body[campo] !== undefined &&
             (typeof req.body[campo] !== 'string' || !req.body[campo].trim())) {
-            return res.status(400).json({ mensaje: `El campo ${campo} debe ser un texto valido` });
+            return res.status(400).json({
+                mensaje: `El campo ${campo} debe ser un texto valido`
+            });
         }
     }
 
     if (req.body.nivelPoder !== undefined &&
-        (typeof req.body.nivelPoder !== 'number' || req.body.nivelPoder < 0 || req.body.nivelPoder > 100)) {
-        return res.status(400).json({ mensaje: "El nivel de poder debe ser un numero entre 0 y 100" });
+        (typeof req.body.nivelPoder !== 'number' ||
+            req.body.nivelPoder < 0 ||
+            req.body.nivelPoder > 100)) {
+        return res.status(400).json({
+            mensaje: "El nivel de poder debe ser un numero entre 0 y 100"
+        });
     }
 
-    if (req.body.disponible !== undefined && typeof req.body.disponible !== 'boolean') {
-        return res.status(400).json({ mensaje: "El campo disponible debe ser true o false" });
+    if (req.body.disponible !== undefined &&
+        typeof req.body.disponible !== 'boolean') {
+        return res.status(400).json({
+            mensaje: "El campo disponible debe ser true o false"
+        });
     }
 
     const datosActualizados = { ...req.body };
@@ -703,6 +792,7 @@ app.patch('/api/artefactos/:id', verificarToken, verificarRol('Administrador'), 
     }
 
     Object.assign(artefacto, datosActualizados);
+
     res.status(200).json(artefacto);
 });
 
@@ -711,19 +801,25 @@ app.delete('/api/artefactos/:id', verificarToken, verificarRol('Administrador'),
     const id = parseInt(req.params.id);
 
     if (isNaN(id) || id <= 0) {
-        return res.status(400).json({ mensaje: "El ID debe ser un numero valido" });
+        return res.status(400).json({
+            mensaje: "El ID debe ser un numero valido"
+        });
     }
 
     const indice = artefactos.findIndex(a => a.id === id);
 
     if (indice === -1) {
-        return res.status(404).json({ mensaje: "Artefacto no encontrado" });
+        return res.status(404).json({
+            mensaje: "Artefacto no encontrado"
+        });
     }
 
     artefactos.splice(indice, 1);
-    res.status(200).json({ mensaje: "Artefacto eliminado correctamente" });
-});
 
+    res.status(200).json({
+        mensaje: "Artefacto eliminado correctamente"
+    });
+});
 // ==========================================
 // AUTENTICACION CON GITHUB OAUTH
 // ==========================================
@@ -747,6 +843,7 @@ app.get('/auth/github/callback',
             ? 'Administrador'
             : 'Agente';
 
+        // GENERAR TOKEN JWT
         const token = jwt.sign(
             {
                 id: req.user.id,
@@ -757,11 +854,8 @@ app.get('/auth/github/callback',
             { expiresIn: '1h' }
         );
 
-        res.status(200).json({
-            mensaje: 'Autenticacion con GitHub exitosa',
-            usuario: req.user,
-            token
-        });
+        // REGRESAR AL USUARIO A LA INTERFAZ
+        res.redirect('/#token=' + encodeURIComponent(token));
     }
 );
 
@@ -781,16 +875,16 @@ app.get('/auth/github/error', (req, res) => {
 
     //if (usuario === 'admin' && password === 'admin123') {
         //const token = jwt.sign(
-           // { usuario: "admin", rol: "Administrador" },
+            //{ usuario: "admin", rol: "Administrador" },
             //SECRET_KEY,
-           // { expiresIn: '5m' }
-        //);//
+            //{ expiresIn: '5m' }
+        //);
 
-        //return res.status(200).json({ token });//
-    //}//
+        //return res.status(200).json({ token });
+    //}
 
-    //res.status(401).json({ mensaje: "Credenciales incorrectas" });//
-//});//
+    //res.status(401).json({ mensaje: "Credenciales incorrectas" });
+//});
 
 // ==========================================
 // INICIAR SERVIDOR

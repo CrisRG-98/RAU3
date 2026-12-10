@@ -1,0 +1,423 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Marvel Heroes | Panel de Control</title>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <!-- ENCABEZADO -->
+    <header class="header">
+
+        <div class="logo">
+            <span>MARVEL</span>
+            <h2>HEROES</h2>
+        </div>
+
+        <div class="header-info">
+
+            <span>Multiverse API</span>
+
+            <!-- BOTON DE INICIO DE SESION -->
+            <a
+                href="/auth/github"
+                id="login-link"
+                class="login-button"
+            >
+                Iniciar sesión con GitHub
+            </a>
+
+            <!-- INFORMACION DEL USUARIO -->
+            <div id="user-info" hidden>
+
+                <span id="user-name"></span>
+
+                <span id="user-role"></span>
+
+                <button
+                    type="button"
+                    id="logout-button"
+                    class="login-button"
+                >
+                    Cerrar sesión
+                </button>
+
+            </div>
+
+        </div>
+
+    </header>
+
+    <main class="container">
+
+        <!-- PRESENTACIÓN -->
+        <section class="welcome">
+
+            <p class="subtitle">SISTEMA DE GESTIÓN</p>
+
+            <h1>MARVEL UNIVERSE</h1>
+
+            <p>
+                Administra personajes, misiones y artefactos
+                del universo Marvel.
+            </p>
+
+        </section>
+
+        <!-- ESTADÍSTICAS -->
+        <section class="stats-container">
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <p>PERSONAJES</p>
+                    <h2 id="total-personajes">0</h2>
+                </div>
+
+                <div class="stat-icon">🦸</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <p>MISIONES</p>
+                    <h2 id="total-misiones">0</h2>
+                </div>
+
+                <div class="stat-icon">🎯</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-info">
+                    <p>ARTEFACTOS</p>
+                    <h2 id="total-artefactos">0</h2>
+                </div>
+
+                <div class="stat-icon">⚡</div>
+            </div>
+
+        </section>
+
+        <!-- NAVEGACIÓN -->
+        <nav class="navigation">
+
+            <button class="nav-button active"
+                data-section="personajes">
+                Personajes
+            </button>
+
+            <button class="nav-button"
+                data-section="misiones">
+                Misiones
+            </button>
+
+            <button class="nav-button"
+                data-section="artefactos">
+                Artefactos
+            </button>
+
+        </nav>
+
+        <!-- ======================================
+             PERSONAJES
+        ======================================= -->
+
+        <section id="personajes" class="content-section active">
+
+            <div class="section-header">
+                <h2>Personajes</h2>
+                <p>Consulta los héroes y villanos registrados.</p>
+            </div>
+
+            <!-- FORMULARIO PARA AGREGAR PERSONAJES -->
+            <div class="form-container">
+
+                <h3>Registrar nuevo personaje</h3>
+
+                <form id="formulario-personaje">
+
+                    <div class="form-group">
+                        <label for="nombre-personaje">Nombre</label>
+                        <input
+                            type="text"
+                            id="nombre-personaje"
+                            name="nombre"
+                            placeholder="Ej. Bruce Banner"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="alias-personaje">Alias</label>
+                        <input
+                            type="text"
+                            id="alias-personaje"
+                            name="alias"
+                            placeholder="Ej. Hulk"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="equipo-personaje">Equipo</label>
+                        <input
+                            type="text"
+                            id="equipo-personaje"
+                            name="equipo"
+                            placeholder="Ej. Avengers"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="poder-personaje">Nivel de poder</label>
+                        <input
+                            type="number"
+                            id="poder-personaje"
+                            name="nivelPoder"
+                            min="0"
+                            max="100"
+                            placeholder="0 - 100"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="estado-personaje">Estado</label>
+                        <select
+                            id="estado-personaje"
+                            name="vivo"
+                            required
+                        >
+                            <option value="true">Vivo</option>
+                            <option value="false">Muerto</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="login-button">
+                        Registrar personaje
+                    </button>
+
+                </form>
+
+                <p id="mensaje-personaje"></p>
+
+            </div>
+
+            <div id="lista-personajes" class="cards-container">
+                <p class="loading">Cargando personajes...</p>
+            </div>
+
+        </section>
+
+
+        <!-- ======================================
+             MISIONES
+        ======================================= -->
+
+        <section id="misiones" class="content-section">
+
+            <div class="section-header">
+                <h2>Misiones</h2>
+                <p>Consulta y administra las misiones disponibles.</p>
+            </div>
+
+            <!-- FORMULARIO PARA AGREGAR MISIONES -->
+
+            <div class="form-container">
+
+                <h3>Registrar nueva misión</h3>
+
+                <form id="formulario-mision">
+
+                    <div class="form-group">
+                        <label for="nombre-mision">Nombre</label>
+                        <input
+                            type="text"
+                            id="nombre-mision"
+                            name="nombre"
+                            placeholder="Ej. Defensa de Nueva York"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="descripcion-mision">Descripción</label>
+                        <input
+                            type="text"
+                            id="descripcion-mision"
+                            name="descripcion"
+                            placeholder="Describe el objetivo de la misión"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dificultad-mision">Dificultad</label>
+                        <select
+                            id="dificultad-mision"
+                            name="dificultad"
+                            required
+                        >
+                            <option value="Baja">Baja</option>
+                            <option value="Media">Media</option>
+                            <option value="Alta">Alta</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="estado-mision">Estado</label>
+                        <select
+                            id="estado-mision"
+                            name="estado"
+                            required
+                        >
+                            <option value="Pendiente">Pendiente</option>
+                            <option value="En proceso">En proceso</option>
+                            <option value="Completada">Completada</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="recompensa-mision">Recompensa</label>
+                        <input
+                            type="number"
+                            id="recompensa-mision"
+                            name="recompensa"
+                            min="0"
+                            placeholder="Ej. 500"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="login-button">
+                        Registrar misión
+                    </button>
+
+                </form>
+
+                <p id="mensaje-mision"></p>
+
+            </div>
+
+            <!-- LISTA DE MISIONES -->
+
+            <div id="lista-misiones" class="cards-container">
+                <p class="loading">Cargando misiones...</p>
+            </div>
+
+        </section>
+
+
+        <!-- ======================================
+             ARTEFACTOS
+        ======================================= -->
+
+        <section id="artefactos" class="content-section">
+
+            <div class="section-header">
+                <h2>Artefactos</h2>
+                <p>Consulta y administra los artefactos del universo Marvel.</p>
+            </div>
+
+            <!-- FORMULARIO PARA AGREGAR ARTEFACTOS -->
+
+            <div class="form-container">
+
+                <h3>Registrar nuevo artefacto</h3>
+
+                <form id="formulario-artefacto">
+
+                    <div class="form-group">
+                        <label for="nombre-artefacto">Nombre</label>
+                        <input
+                            type="text"
+                            id="nombre-artefacto"
+                            name="nombre"
+                            placeholder="Ej. Ojo de Agamotto"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tipo-artefacto">Tipo</label>
+                        <select
+                            id="tipo-artefacto"
+                            name="tipo"
+                            required
+                        >
+                            <option value="Reliquia">Reliquia</option>
+                            <option value="Arma">Arma</option>
+                            <option value="Defensa">Defensa</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="poder-artefacto">Poder o descripción</label>
+                        <input
+                            type="text"
+                            id="poder-artefacto"
+                            name="poder"
+                            placeholder="Describe el poder del artefacto"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nivel-artefacto">Nivel de poder</label>
+                        <input
+                            type="number"
+                            id="nivel-artefacto"
+                            name="nivelPoder"
+                            min="0"
+                            max="100"
+                            placeholder="0 - 100"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="disponibilidad-artefacto">Disponibilidad</label>
+                        <select
+                            id="disponibilidad-artefacto"
+                            name="disponible"
+                            required
+                        >
+                            <option value="true">Disponible</option>
+                            <option value="false">No disponible</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="login-button">
+                        Registrar artefacto
+                    </button>
+
+                </form>
+
+                <p id="mensaje-artefacto"></p>
+
+            </div>
+
+            <!-- LISTA DE ARTEFACTOS -->
+
+            <div id="lista-artefactos" class="cards-container">
+                <p class="loading">Cargando artefactos...</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- PIE DE PÁGINA -->
+    <footer>
+        <p>Marvel Heroes API | Proyecto RA Unidad 3</p>
+    </footer>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
